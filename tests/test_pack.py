@@ -17,7 +17,7 @@ class Packages(unittest.TestCase):
         self.base = Path(self.folder.name) / "ar"
         self.base.with_suffix(".aff").write_text("SET UTF-8\n", encoding="utf-8")
         self.base.with_suffix(".dic").write_text("1\nكتاب\n", encoding="utf-8")
-        self.office, self.mozilla = pack.pack(self.base, Path(self.folder.name) / "one", "1.2.3")
+        self.office, self.mozilla, self.plain = pack.pack(self.base, Path(self.folder.name) / "one", "1.2.3")
 
     def tearDown(self):
         self.folder.cleanup()
@@ -34,9 +34,15 @@ class Packages(unittest.TestCase):
             self.assertIn(manifest["dictionaries"]["ar"], package.namelist())
             self.assertIn("dictionaries/ar.aff", package.namelist())
 
+    def test_every_package_has_its_licences(self):
+        for path in (self.office, self.mozilla, self.plain):
+            with zipfile.ZipFile(path) as package:
+                for name in ("COPYING", "LICENSES/GPL-2.0.txt", "LICENSES/LGPL-2.1.txt", "LICENSES/MPL-1.1.txt"):
+                    self.assertTrue(package.read(name))
+
     def test_same_input_gives_same_files(self):
         again = pack.pack(self.base, Path(self.folder.name) / "two", "1.2.3")
-        self.assertEqual([path.read_bytes() for path in again], [self.office.read_bytes(), self.mozilla.read_bytes()])
+        self.assertEqual([path.read_bytes() for path in again], [path.read_bytes() for path in (self.office, self.mozilla, self.plain)])
 
 
 class Vim(unittest.TestCase):

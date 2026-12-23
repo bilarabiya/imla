@@ -78,6 +78,10 @@ Python only, with hunspell for measuring.
 
 We improved the suggestions while looking at the first set, so before the first release we test on mistakes we have not seen: a third of the people in the set, kept aside from now on.
 
+### Result of the final check
+
+Run once, on 2026-12-23, on the 297 mistakes made only by the people kept aside. These pairs were read once, to clean the set, but nothing was built or chosen from them. The right word is first in 72.5% of the mistakes marked, against 60.5% for Ayaspell 3.5, and in the first three in 82.5%, against 78.6%. It marks 211 of the mistakes, against 210. The gain is smaller than on the mistakes we worked with (78.9% against 60.4%), so 72.5% is the number we publish.
+
 ## Licenses
 
 1. Ayaspell is under GPL 2 or later, LGPL 2.1 or later, or MPL 1.1 or later. Our dictionary keeps all three and names its authors, Mohamed Kebdani and Taha Zerrouki, first.

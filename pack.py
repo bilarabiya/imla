@@ -55,11 +55,13 @@ def write(target, files):
 def pack(dictionary, target, version):
     rules = dictionary.with_suffix(".aff").read_bytes()
     words = dictionary.with_suffix(".dic").read_bytes()
-    licence = (HERE / "COPYING").read_bytes()
+    licences = {"COPYING": (HERE / "COPYING").read_bytes()}
+    licences.update((f"LICENSES/{path.name}", path.read_bytes()) for path in (HERE / "LICENSES").glob("*.txt"))
+    plain = {"ar.aff": rules, "ar.dic": words, **licences}
     office = {
         "ar.aff": rules,
         "ar.dic": words,
-        "COPYING": licence,
+        **licences,
         "dictionaries.xcu": DICTIONARIES.format(locales=" ".join(f"ar-{country}" for country in COUNTRIES)),
         "description.xml": DESCRIPTION.format(version=version, english=ENGLISH, name=NAME),
         "META-INF/manifest.xml": MANIFEST,
@@ -67,7 +69,7 @@ def pack(dictionary, target, version):
     mozilla = {
         "dictionaries/ar.aff": rules,
         "dictionaries/ar.dic": words,
-        "COPYING": licence,
+        **licences,
         "manifest.json": json.dumps({
             "manifest_version": 2,
             "name": f"{NAME} ({ENGLISH})",
@@ -76,7 +78,8 @@ def pack(dictionary, target, version):
             "dictionaries": {"ar": "dictionaries/ar.dic"},
         }, ensure_ascii=False, indent=2),
     }
-    return [write(target / f"imla-{version}.oxt", office), write(target / f"imla-{version}.xpi", mozilla)]
+    packages = {"oxt": office, "xpi": mozilla, "zip": plain}
+    return [write(target / f"imla-{version}.{kind}", files) for kind, files in packages.items()]
 
 
 def main():
