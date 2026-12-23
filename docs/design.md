@@ -40,14 +40,16 @@ Not tried yet: LibreOffice, Thunderbird, GTK programs (through enchant), KDE pro
 1. Suggestions: the entries above, made by a program from a list of common words.
 2. Missing words: names of people, places and states, and modern words. Each comes from a list of candidates that the dictionary marks and well edited text uses often, and a person reads each one before it is added.
 3. Wrong words: forms that are only ever a mistake are refused, such as شيئ. A rare but real word is never removed because it looks like a mistake. Where both are possible the word stays accepted.
+   One strict reading we set aside: a question can begin with a hamza that replaces the joining alef, so أجتماع could mean "is it a meeting?". We found no such use, and refuse the form.
+   Not decided: اكثر, افضل, اكبر, احد, اصبح, اشهر, اهم and واكثر can be read as rare verbs, but in the counted articles the form with a hamza is at least 200 times more common. Refusing them catches 6 more of the 166 mistakes still missed.
 4. Spellings that differ between countries, such as مسؤول and مسئول, are both accepted. The dictionary does not take a side.
 
 ## How the project is built
 
 1. `upstream.txt`: the exact version of Ayaspell we start from, with its checksum. We do not copy its files by hand.
-2. `words/names.tsv`, `words/new.tsv`, `words/wrong.tsv`: small files a person can read and correct, with a source for each line.
+2. `words/names.tsv`, `words/new.tsv`, `words/wrong.tsv`, `words/joining.txt`: small files a person can read and correct, with a source for each line.
 3. `words/common.tsv`: how often each common word appears, counted from one Wikipedia dump file.
-4. `build.py`: takes the first three and the counts, and writes the dictionary and the files for each program. The same input always gives the same output.
+4. `build.py`: takes the files above, and writes the dictionary and the files for each program. The same input always gives the same output.
 5. `measure.py` and `tests`: the numbers in this file, for any dictionary, so anyone can check theirs.
 
 Python only, with hunspell for measuring.

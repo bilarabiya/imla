@@ -1,0 +1,5 @@
+name Ayaspell
+source https://github.com/linuxscout/ayaspell
+commit 36a90abb22c5033be58e709c8980160e0ce6c88c
+file templates/ar.aff 86133c08f63e7ba8aa71cbece12d3bca9bcb4bdd267fdd3f0413865f5f8b7f59
+file templates/ar.dic 23dfff18431a3d908bc90e9c319b009a0d74664dc9ff5f9985994edee50d4321
