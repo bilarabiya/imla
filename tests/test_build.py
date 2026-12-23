@@ -35,7 +35,7 @@ class Dictionary(unittest.TestCase):
         build.fetch(SOURCE.parent)
         cls.folder = tempfile.TemporaryDirectory()
         cls.first = Path(cls.folder.name) / "one" / "ar"
-        cls.found, cls.refused = build.build(cls.first, 3000)
+        cls.found, cls.refused, cls.added = build.build(cls.first, 3000)
         cls.common = [row["word"] for row in build.table(ROOT / "words" / "common.tsv")]
 
     @classmethod
@@ -49,17 +49,25 @@ class Dictionary(unittest.TestCase):
             self.assertEqual(self.first.with_suffix(ending).read_bytes(), second.with_suffix(ending).read_bytes())
 
     def test_wrong_words_are_marked(self):
-        words = ["شيئ", "الشيئ", "انجليزي", "والانجليزية", "أستخدام", "الأقتصاد", "بأستخدام"]
+        words = ["اكثر", "احد", "شيئ", "الشيئ", "انجليزي", "والانجليزية", "أستخدام", "الأقتصاد", "بأستخدام"]
         self.assertEqual(build.marked(self.first, words), set(words))
 
     def test_real_words_stay(self):
-        words = ["كأن", "علية", "نشا", "سنه", "أستطاع", "أستدعاني", "أشتات", "أستار", "أنحاء", "اكبر", "مسؤول", "مسئول", "شيء", "استخدام"]
+        words = ["كأن", "علية", "نشا", "سنه", "أستطاع", "أستدعاني", "أشتات", "أستار", "أنحاء", "واحد", "واهم", "مسؤول", "مسئول", "شيء", "استخدام"]
         self.assertEqual(build.marked(self.first, words), build.marked(SOURCE, words))
         self.assertEqual(build.marked(self.first, words), set())
 
     def test_only_refused_words_change(self):
         change = build.marked(self.first, self.common) ^ build.marked(SOURCE, self.common)
-        self.assertLessEqual(change, set(self.refused))
+        self.assertLessEqual(change, set(self.refused) | self.added)
+
+    def test_added_words_are_known(self):
+        words = ["تشرشل", "وتشرشل", "السلاجقة", "للسلاجقة", "هشة", "عصائر", "سرطانات", "إنزيمات"]
+        self.assertEqual(build.marked(self.first, words), set())
+
+    def test_common_typing_mistakes_stay_marked(self):
+        words = ["نانت", "دعى", "لايزال", "الى", "مبارة", "الاعب"]
+        self.assertEqual(build.marked(self.first, words), set(words))
 
     def test_right_word_first(self):
         pairs = {"المدرسه": "المدرسة", "الى": "إلى", "شيئ": "شيء", "أستخدام": "استخدام", "الان": "الآن"}

@@ -13,6 +13,8 @@ PREFIXES = ["", "و", "ف", "ب", "ل", "ك", "وب", "ول", "وك", "فب", "�
 JOINING = re.compile("^([وف]?[بلك]?(?:ال|ل)?)ا(ست[^اىي]{2}ا[^ا]|[^سا]ت[^اىي]ا[^ا]|ن[^اتىي]{2}ا[^ا]|[صضط]ط[^اىي]ا[^ا]|زد[^اىي]ا[^ا])(.*)$")
 HAMZA = {"أ": "ا", "إ": "ا", "آ": "ا", "ؤ": "و", "ئ": "ي"}
 ENDS = {"ة": "ه", "ه": "ة", "ى": "ي", "ي": "ى"}
+ATTACHED = ["", "و", "ف", "ب", "ل", "ك", "وب", "ول", "وك"]
+DEFINITE = ["ال", "وال", "فال", "بال", "كال", "وبال", "لل", "ولل"]
 REFUSED = "ZZ"
 
 
@@ -62,21 +64,34 @@ def spellings(word):
     return forms - {word}
 
 
-def suggestions(dictionary, common, limit, refused):
-    unknown = marked(dictionary, common)
+def additions(dictionary, rows):
+    forms = set()
+    for row in rows:
+        word = row["word"]
+        if word.startswith("ال"):
+            forms |= {prefix + word[2:] for prefix in DEFINITE}
+            continue
+        forms |= {prefix + word for prefix in ATTACHED}
+        if row["with the"] == "yes":
+            forms |= {prefix + word for prefix in DEFINITE}
+    return marked(dictionary, sorted(forms)) & forms
+
+
+def suggestions(dictionary, common, limit, refused, added=frozenset()):
+    unknown = marked(dictionary, common) - added
     good = [word for word in common if word not in unknown and word not in refused and len(word) > 1][:limit]
     best = {}
     for word in good:
         for form in spellings(word):
             best.setdefault(form, word)
-    wrong = marked(dictionary, best)
+    wrong = marked(dictionary, best) - added
     found = {form: word for form, word in best.items() if form in wrong or form in refused}
     found.update(refused)
     return found
 
 
-def refusals(dictionary, common, rows, roots):
-    wanted = {}
+def refusals(dictionary, common, rows, roots, exact):
+    wanted = {row["typed"]: row["meant"] for row in exact}
     for row, prefix in product(rows, PREFIXES):
         wanted.setdefault(prefix + row["typed"], prefix + row["meant"])
     unknown = marked(dictionary, common)
@@ -90,7 +105,7 @@ def refusals(dictionary, common, rows, roots):
     return {form: word for form, word in wanted.items() if form in accepted and word in right}
 
 
-def write_dictionary(source, target, replacements, refused):
+def write_dictionary(source, target, replacements, refused, added):
     rules = source.with_suffix(".aff").read_text(encoding="utf-8")
     count = int(re.search(r"^AF (\d+)$", rules, re.M)[1])
     if re.search(rf"\b{REFUSED}\b", rules):
@@ -106,8 +121,8 @@ def write_dictionary(source, target, replacements, refused):
     block = f"FORBIDDENWORD {REFUSED}\nREP {len(lines)}\n" + "".join(f"REP {a} {b}\n" for a, b in lines) + "\n"
     target.with_suffix(".aff").write_text(rules[:place] + block + rules[place:], encoding="utf-8")
     entries = source.with_suffix(".dic").read_text(encoding="utf-8").split("\n", 1)
-    total = int(entries[0].split()[0]) + len(refused)
-    added = "".join(f"{form}/{count + 1}\n" for form in sorted(refused))
+    total = int(entries[0].split()[0]) + len(refused) + len(added)
+    added = "".join(f"{form}/{count + 1}\n" for form in sorted(refused)) + "".join(f"{form}\n" for form in sorted(added))
     target.with_suffix(".dic").write_text(f"{total}\n{added}{entries[1]}", encoding="utf-8")
 
 
@@ -116,11 +131,12 @@ def build(target, limit):
     fetch(folder)
     source = folder / "ar"
     common = [row["word"] for row in table(HERE / "words" / "common.tsv")]
-    refused = refusals(source, common, table(HERE / "words" / "wrong.tsv"), read_roots())
-    found = suggestions(source, common, limit, refused)
+    refused = refusals(source, common, table(HERE / "words" / "wrong.tsv"), read_roots(), table(HERE / "words" / "doubtful.tsv"))
+    added = additions(source, table(HERE / "words" / "added.tsv")) - set(refused)
+    found = suggestions(source, common, limit, refused, added)
     target.parent.mkdir(parents=True, exist_ok=True)
-    write_dictionary(source, target, found, refused)
-    return found, refused
+    write_dictionary(source, target, found, refused, added)
+    return found, refused, added
 
 
 def main():
@@ -128,8 +144,8 @@ def main():
     parser.add_argument("--out", default=str(HERE / "build" / "dictionary" / "ar"))
     parser.add_argument("--limit", type=int, default=30000, help="how many common words the suggestions are made from")
     options = parser.parse_args()
-    found, refused = build(Path(options.out), options.limit)
-    print(f"{len(found)} suggestions, {len(refused)} refused forms")
+    found, refused, added = build(Path(options.out), options.limit)
+    print(f"{len(found)} suggestions, {len(refused)} refused forms, {len(added)} added forms")
 
 
 if __name__ == "__main__":
