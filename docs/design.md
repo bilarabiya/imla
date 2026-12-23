@@ -27,13 +27,27 @@ These numbers will change a little when the set is cleaned. We have seen that so
 
 ## Where it works
 
-Tried on 2026-12-23 with the trial dictionary and empty profiles:
+Tried on 2026-12-23 with empty profiles, in a system apart from the user's:
 
-1. Firefox reads the files as they are. It marks المدرسه and suggests المدرسة first.
-2. Emacs, through hunspell, does the same.
-3. Vim and Neovim convert the files, but the result marks المكتبة, which is correct. They lose some of the letters attached before a word. They need a word list written out in full, so this is separate work.
+1. LibreOffice 26.8, with the extension. The document language must be Arabic, and then the red lines appear by themselves. Words with vowel marks are accepted.
+2. Thunderbird 162, with its extension, and without any other copy of the dictionary.
+3. Firefox. It reads the files from the system folder. The extension also works, but Firefox only keeps extensions signed by Mozilla, so ordinary people need it on Mozilla's site.
+4. Kate, and the spelling library of KDE (sonnet).
+5. The spelling libraries of GTK programs (enchant and gspell). No GTK program window was opened.
+6. Emacs, through hunspell.
+7. Vim and Neovim, with a file of their own made by `vim.py`.
 
-Not tried yet: LibreOffice, Thunderbird, GTK programs (through enchant), KDE programs (through sonnet) and Chromium. No program is named in the readme before it is tried.
+On Linux, 2 to 5 need only the two files in `/usr/share/hunspell`.
+
+Chromium was not tried: it uses its own dictionary format and its own list of languages.
+
+### Vim and Neovim
+
+1. The converted dictionary marked المكتبة, so `vim.py` writes the words out: about 1.5 million, each accepted by the dictionary. Vim adds و and ف itself.
+2. In correct text it marks 2.2%, against 2.1% for the main dictionary.
+3. Vim treats ل and an alef after it as one letter while `arabicshape` is on, and then never suggests الإنسان for الانسان. With `termbidi`, or `noarabicshape`, the right word is first in 78% of the 511 real mistakes it marks, against 49%.
+4. A table of more than 32,767 replacements crashes both editors. Ours has 11.
+5. Vim cannot ignore vowel marks, so it marks words that carry them.
 
 ## What changes in the dictionary
 

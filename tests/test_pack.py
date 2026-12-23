@@ -1,0 +1,50 @@
+import json
+import sys
+import tempfile
+import unittest
+import xml.dom.minidom
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import pack
+import vim
+
+
+class Packages(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.base = Path(self.folder.name) / "ar"
+        self.base.with_suffix(".aff").write_text("SET UTF-8\n", encoding="utf-8")
+        self.base.with_suffix(".dic").write_text("1\nكتاب\n", encoding="utf-8")
+        self.office, self.mozilla = pack.pack(self.base, Path(self.folder.name) / "one", "1.2.3")
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def test_files_are_complete(self):
+        with zipfile.ZipFile(self.office) as package:
+            self.assertEqual(package.read("ar.dic"), self.base.with_suffix(".dic").read_bytes())
+            self.assertIn("COPYING", package.namelist())
+            for name in ("dictionaries.xcu", "description.xml", "META-INF/manifest.xml"):
+                xml.dom.minidom.parseString(package.read(name))
+        with zipfile.ZipFile(self.mozilla) as package:
+            manifest = json.loads(package.read("manifest.json"))
+            self.assertEqual(manifest["version"], "1.2.3")
+            self.assertIn(manifest["dictionaries"]["ar"], package.namelist())
+            self.assertIn("dictionaries/ar.aff", package.namelist())
+
+    def test_same_input_gives_same_files(self):
+        again = pack.pack(self.base, Path(self.folder.name) / "two", "1.2.3")
+        self.assertEqual([path.read_bytes() for path in again], [self.office.read_bytes(), self.mozilla.read_bytes()])
+
+
+class Vim(unittest.TestCase):
+    def test_parts_are_removed(self):
+        self.assertEqual(list(vim.without(["والكتاب"], ["و"], True)), ["الكتاب"])
+        self.assertEqual(list(vim.without(["كتابها"], ["ها"], False)), ["كتاب"])
+        self.assertEqual(list(vim.without(["ولد"], ["و"], True)), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
