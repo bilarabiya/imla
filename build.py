@@ -61,7 +61,7 @@ def spellings(word):
     for form in list(forms):
         if form[-1] in ENDS:
             forms.add(form[:-1] + ENDS[form[-1]])
-    return forms - {word}
+    return sorted(forms - {word})
 
 
 def additions(dictionary, rows):

@@ -1,3 +1,5 @@
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -44,9 +46,11 @@ class Dictionary(unittest.TestCase):
 
     def test_same_input_gives_same_output(self):
         second = Path(self.folder.name) / "two" / "ar"
-        build.build(second, 3000)
-        for ending in (".aff", ".dic"):
-            self.assertEqual(self.first.with_suffix(ending).read_bytes(), second.with_suffix(ending).read_bytes())
+        command = [sys.executable, str(ROOT / "build.py"), "--limit", "3000", "--out", str(second)]
+        for seed in ("1", "2"):
+            subprocess.run(command, env={**os.environ, "PYTHONHASHSEED": seed}, check=True, capture_output=True)
+            for ending in (".aff", ".dic"):
+                self.assertEqual(self.first.with_suffix(ending).read_bytes(), second.with_suffix(ending).read_bytes())
 
     def test_wrong_words_are_marked(self):
         words = ["اكثر", "احد", "شيئ", "الشيئ", "انجليزي", "والانجليزية", "أستخدام", "الأقتصاد", "بأستخدام"]
