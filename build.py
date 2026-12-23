@@ -4,6 +4,7 @@ import csv
 import hashlib
 import re
 import subprocess
+import unicodedata
 import urllib.request
 from itertools import product
 from pathlib import Path
@@ -16,6 +17,12 @@ ENDS = {"ة": "ه", "ه": "ة", "ى": "ي", "ي": "ى"}
 ATTACHED = ["", "و", "ف", "ب", "ل", "ك", "وب", "ول", "وك"]
 DEFINITE = ["ال", "وال", "فال", "بال", "كال", "وبال", "لل", "ولل"]
 REFUSED = "ZZ"
+PRONOUNS = {"Hj": ["ني"], "Hk": ["نا"], "Hl": ["ك"], "Hn": ["كما"], "Ho": ["كم"], "Hp": ["كن"], "Hq": ["ه", "ها", "هما", "هم", "هن"]}
+JOINTS = [("ا", "", "وا"), ("0", "", "ن"), ("0", "و", "تم")]
+LETTERS = {"ا\u0653": "آ", "ا\u0654": "أ", "ا\u0655": "إ", "و\u0654": "ؤ", "ي\u0654": "ئ", "ى\u0654": "ئ", "ڤ": "ف", "پ": "ب"}
+HIDDEN = "\u061c\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\ufeff"
+SHAPES = {chr(code): unicodedata.normalize("NFKC", chr(code)) for code in range(0xFE80, 0xFEF5)}
+REPEATED = [(letter * size, letter) for size in range(6, 2, -1) for letter in "اويهةرلمن"]
 
 
 def table(path):
@@ -36,6 +43,24 @@ def fetch(folder):
                 target.write_bytes(answer.read())
         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
             raise SystemExit(f"{target} is not the expected file")
+
+
+def repair(source, target):
+    rules = source.with_suffix(".aff").read_text(encoding="utf-8")
+    groups = []
+    for flag, pronouns in PRONOUNS.items():
+        if re.search(rf"^SFX {flag} ", rules, re.M):
+            raise SystemExit(f"the rule {flag} is already there")
+        lines = [f"SFX {flag} {cut} {link}{pronoun} {end}\n" for pronoun in pronouns for cut, link, end in JOINTS]
+        groups.append(f"\nSFX {flag} Y {len(lines)}\n" + "".join(lines))
+    count = int(re.search(r"^ICONV (\d+)$", rules, re.M)[1])
+    letters = LETTERS | SHAPES
+    pairs = "".join(f"ICONV {typed} {letter}\n" for typed, letter in letters.items())
+    rules = re.sub(r"^ICONV \d+\n", f"ICONV {count + len(letters)}\n{pairs}", rules, count=1, flags=re.M)
+    rules = re.sub(r"^(IGNORE \S+)", lambda line: line[1] + HIDDEN, rules, count=1, flags=re.M)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.with_suffix(".aff").write_text(rules.rstrip("\n") + "\n" + "".join(groups), encoding="utf-8")
+    target.with_suffix(".dic").write_bytes(source.with_suffix(".dic").read_bytes())
 
 
 def read_roots():
@@ -90,6 +115,16 @@ def suggestions(dictionary, common, limit, refused, added=frozenset()):
     return found
 
 
+def known(dictionary, rows, refused):
+    pairs = {prefix + row["typed"]: prefix + row["meant"] for row, prefix in product(rows, ["", "و", "ف"])}
+    wrong = marked(dictionary, [*pairs, *(part for word in pairs.values() for part in word.split())])
+    return {
+        form: word.replace(" ", "_")
+        for form, word in pairs.items()
+        if form in wrong and form not in refused and not wrong.intersection(word.split())
+    }
+
+
 def refusals(dictionary, common, rows, roots, exact):
     wanted = {row["typed"]: row["meant"] for row in exact}
     for row, prefix in product(rows, PREFIXES):
@@ -115,7 +150,7 @@ def write_dictionary(source, target, replacements, refused, added):
     rules = re.sub(r"^AF \d+$", f"AF {count + 1}", rules, count=1, flags=re.M)
     old = re.findall(r"^REP[ \t]+(\S+)[ \t]+(\S+)[ \t]*$", rules, re.M)
     rules = re.sub(r"^REP\b.*\n", "", rules, flags=re.M)
-    general = [("^ا", "أ"), ("^ا", "إ"), ("^الا", "الأ"), ("^الا", "الإ"), ("^وا", "وأ"), ("ه$", "ة")]
+    general = REPEATED + [("ک", "ك"), ("ی", "ي"), ("^ا", "أ"), ("^ا", "إ"), ("^الا", "الأ"), ("^الا", "الإ"), ("^وا", "وأ"), ("ه$", "ة")]
     lines = [(f"^{form}$", word) for form, word in replacements.items()] + general + old
     place = rules.index("MAP ")
     block = f"FORBIDDENWORD {REFUSED}\nREP {len(lines)}\n" + "".join(f"REP {a} {b}\n" for a, b in lines) + "\n"
@@ -129,11 +164,14 @@ def write_dictionary(source, target, replacements, refused, added):
 def build(target, limit):
     folder = HERE / "build" / "upstream"
     fetch(folder)
-    source = folder / "ar"
+    source = target.parent / "base" / "ar"
+    repair(folder / "ar", source)
     common = [row["word"] for row in table(HERE / "words" / "common.tsv")]
-    refused = refusals(source, common, table(HERE / "words" / "wrong.tsv"), read_roots(), table(HERE / "words" / "doubtful.tsv"))
+    wrong = table(HERE / "words" / "wrong.tsv")
+    refused = refusals(source, common, wrong, read_roots(), table(HERE / "words" / "doubtful.tsv"))
     added = additions(source, table(HERE / "words" / "added.tsv")) - set(refused)
     found = suggestions(source, common, limit, refused, added)
+    found.update(known(source, wrong, refused))
     target.parent.mkdir(parents=True, exist_ok=True)
     write_dictionary(source, target, found, refused, added)
     return found, refused, added

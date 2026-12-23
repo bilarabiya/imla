@@ -82,6 +82,18 @@ We improved the suggestions while looking at the first set, so before the first 
 
 Run once, on 2026-12-23, on the 297 mistakes made only by the people kept aside. These pairs were read once, to clean the set, but nothing was built or chosen from them. The right word is first in 72.5% of the mistakes marked, against 60.5% for Ayaspell 3.5, and in the first three in 82.5%, against 78.6%. It marks 211 of the mistakes, against 210. The gain is smaller than on the mistakes we worked with (78.9% against 60.4%), so 72.5% is the number we publish.
 
+## Version 0.1.1
+
+Made while writing the reference topic on spelling, which asks several checkers about the same words.
+
+1. Pronouns after plural verbs. The word file of Ayaspell 3.5 uses the flags Hj to Hq, for a pronoun after وا, ون, ن and تم, but its rules file never defines them. So كتبوه, يعرفونه and استخدموها were marked. `build.py` writes the missing rules. 5,871 of the common word forms that were marked are now accepted.
+2. Text stored in another way. A hamza stored as its own character, the old letter shapes, hidden characters, and ڤ and پ no longer make a correct word a mistake.
+3. Known mistakes. `words/wrong.tsv` also holds pairs such as لاكن and لكن, and pairs with a missing space such as لايزال and لا يزال. Their correction comes first. A letter typed three times or more is brought back to one.
+
+Measured again on 2026-12-23: the right word is first in 79.1% of the mistakes we work with (78.9% before), in 97.7% of the common ones (96.9%), and in 73.0% of those kept aside (72.5%). Words marked in correct text went from 2.1% to 2.0%. The mistakes kept aside have now been measured twice, so we still publish the lower number, 72%.
+
+A word that a person adds is accepted by itself and not with و or ب before it. That is how hunspell works, and a dictionary cannot change it.
+
 ## Licenses
 
 1. Ayaspell is under GPL 2 or later, LGPL 2.1 or later, or MPL 1.1 or later. Our dictionary keeps all three and names its authors, Mohamed Kebdani and Taha Zerrouki, first.

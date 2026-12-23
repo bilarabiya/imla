@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 JOINED = ["و", "ف"]
 BEFORE = ["بال", "كال", "ال", "لل", "ب", "ل", "ك", "س"]
 SWAPS = [("ا", "أ"), ("ا", "إ"), ("ا", "آ"), ("أ", "ا"), ("إ", "ا"), ("أ", "إ"), ("إ", "أ"), ("ه", "ة"), ("ة", "ه"), ("ى", "ي"), ("ي", "ى")]
-AFTER = ["هما", "تها", "ته", "تهم", "ها", "هم", "هن", "نا", "كم", "ات", "ان", "ين", "ون", "وا", "ية", "ه", "ي", "ك", "ة", "ا", "ت"]
+AFTER = ["ونها", "ونه", "ونهم", "وها", "وه", "وهم", "وني", "هما", "تها", "ته", "تهم", "ها", "هم", "هن", "نا", "كم", "ات", "ان", "ين", "ون", "وا", "ية", "ه", "ي", "ك", "ة", "ا", "ت"]
 
 
 def accepted(dictionary, words, workers):
@@ -43,7 +43,7 @@ def grow(dictionary, common, workers):
     return known | set(accepted(dictionary, candidates, workers))
 
 
-def compile_words(words, common, target):
+def compile_words(words, common, target, swaps):
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as folder:
         source = Path(folder) / "ar"
@@ -51,7 +51,7 @@ def compile_words(words, common, target):
             output.write(f"{len(words)}\n")
             output.writelines(f"{word}/J\n" for word in sorted(words))
         rules = ["SET UTF-8", "PFX J Y 2", "PFX J 0 و .", "PFX J 0 ف .", "MAP 4", "MAP اأإآ", "MAP هة", "MAP ىي", "MAP ءئؤ"]
-        rules += [f"REP {len(SWAPS)}"] + [f"REP {typed} {meant}" for typed, meant in SWAPS]
+        rules += [f"REP {len(swaps)}"] + [f"REP {typed} {meant}" for typed, meant in swaps]
         rules += [f"COMMON {' '.join(common[start:start + 20])}" for start in range(0, len(common), 20)]
         Path(f"{source}.aff").write_text("\n".join(rules) + "\n", encoding="utf-8")
         subprocess.run(["vim", "-u", "NONE", "-i", "NONE", "-es", "-c", "set encoding=utf-8 mkspellmem=900000,3000,800", "-c", f"mkspell! {source} {source}", "-c", "qa!"], check=False, stdout=subprocess.DEVNULL)
@@ -64,9 +64,10 @@ def main():
     parser.add_argument("--out", default=str(HERE / "build" / "packages" / "ar.utf-8.spl"))
     options = parser.parse_args()
     common = [row["word"] for row in build.table(HERE / "words" / "common.tsv")]
+    wrong = [(row["typed"], row["meant"].replace(" ", "_")) for row in build.table(HERE / "words" / "wrong.tsv")]
     words = grow(Path(options.dictionary), common, min(6, os.cpu_count() or 1))
     print(f"{len(words)} words", flush=True)
-    compile_words(words, [word for word in common if word in words][:20000], Path(options.out))
+    compile_words(words, [word for word in common if word in words][:20000], Path(options.out), wrong + SWAPS)
 
 
 if __name__ == "__main__":

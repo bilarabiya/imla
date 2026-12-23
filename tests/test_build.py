@@ -38,6 +38,7 @@ class Dictionary(unittest.TestCase):
         cls.folder = tempfile.TemporaryDirectory()
         cls.first = Path(cls.folder.name) / "one" / "ar"
         cls.found, cls.refused, cls.added = build.build(cls.first, 3000)
+        cls.base = cls.first.parent / "base" / "ar"
         cls.common = [row["word"] for row in build.table(ROOT / "words" / "common.tsv")]
 
     @classmethod
@@ -62,19 +63,33 @@ class Dictionary(unittest.TestCase):
         self.assertEqual(build.marked(self.first, words), set())
 
     def test_only_refused_words_change(self):
-        change = build.marked(self.first, self.common) ^ build.marked(SOURCE, self.common)
+        change = build.marked(self.first, self.common) ^ build.marked(self.base, self.common)
         self.assertLessEqual(change, set(self.refused) | self.added)
 
     def test_added_words_are_known(self):
         words = ["تشرشل", "وتشرشل", "السلاجقة", "للسلاجقة", "هشة", "عصائر", "سرطانات", "إنزيمات"]
         self.assertEqual(build.marked(self.first, words), set())
 
+    def test_plural_verbs_take_a_pronoun(self):
+        words = ["يعرفونه", "فسيكتبونها", "كتبوه", "لتكتبوه", "كتبتموه", "استخدموها", "يعرفونني"]
+        self.assertEqual(build.marked(SOURCE, words), set(words))
+        self.assertEqual(build.marked(self.first, words), set())
+        broken = ["كتبواه", "يكتبواها", "كتبتمه"]
+        self.assertEqual(build.marked(self.first, broken), set(broken))
+
+    def test_repair_only_accepts_more(self):
+        self.assertEqual(build.marked(self.base, self.common) - build.marked(SOURCE, self.common), set())
+
+    def test_hamza_stored_apart(self):
+        words = ["الا\u0655سلام", "مسو\u0654ول", "ا\u0654كثر", "القرا\u0653ن", "\ufedb\ufe98\ufe8e\ufe8f", "ڤيديو"]
+        self.assertEqual([len(answer or []) for answer in measure.suggest(self.first, words, 1)], [0] * len(words))
+
     def test_common_typing_mistakes_stay_marked(self):
         words = ["نانت", "دعى", "لايزال", "الى", "مبارة", "الاعب"]
         self.assertEqual(build.marked(self.first, words), set(words))
 
     def test_right_word_first(self):
-        pairs = {"المدرسه": "المدرسة", "الى": "إلى", "شيئ": "شيء", "أستخدام": "استخدام", "الان": "الآن"}
+        pairs = {"المدرسه": "المدرسة", "الى": "إلى", "شيئ": "شيء", "أستخدام": "استخدام", "الان": "الآن", "هاذا": "هذا", "ولاكن": "ولكن", "ذالك": "ذلك", "انشاءالله": "إن شاء الله", "جدااا": "جدا", "کتاب": "كتاب", "لايزال": "لا يزال"}
         answers = measure.suggest(self.first, list(pairs), 2)
         self.assertEqual([answer[0] for answer in answers], list(pairs.values()))
 
