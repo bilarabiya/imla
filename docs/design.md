@@ -94,6 +94,12 @@ Measured again on 2026-12-23: the right word is first in 79.1% of the mistakes w
 
 A word that a person adds is accepted by itself and not with و or ب before it. That is how hunspell works, and a dictionary cannot change it.
 
+## Version 0.1.2
+
+LibreOffice did not mark some mistakes on systems that have their own Arabic dictionary, such as Debian with `hunspell-ar`. The words and rules are the same as in 0.1.1. Only the extension changed.
+
+LibreOffice sets the dictionary of the system aside when an extension covers the first language that dictionary names. For a file called `ar.dic` that first language is `ar`, with no country. Our extension named the countries only, so both dictionaries stayed, and a word passed when either one accepted it: شيئ and اكثر were not marked. The extension now names `ar` and every country that LibreOffice gives to such a file. Removing the extension brings the dictionary of the system back.
+
 ## Licenses
 
 1. Ayaspell is under GPL 2 or later, LGPL 2.1 or later, or MPL 1.1 or later. Our dictionary keeps all three and names its authors, Mohamed Kebdani and Taha Zerrouki, first.

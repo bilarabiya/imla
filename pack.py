@@ -5,7 +5,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-COUNTRIES = "AE BH DJ DZ EG IQ JO KM KW LB LY MA MR OM PS QA SA SD SO SY TD TN YE".split()
+LOCALES = ["ar"] + [f"ar-{country}" for country in "AE BH DJ DZ EG ER IL IN IQ JO KM KW LB LY MA MR OM PS QA SA SD SO SY TD TN YE".split()]
 MOMENT = (2026, 1, 1, 0, 0, 0)
 NAME = "إملاء"
 ENGLISH = "Imla, Arabic spelling"
@@ -62,7 +62,7 @@ def pack(dictionary, target, version):
         "ar.aff": rules,
         "ar.dic": words,
         **licences,
-        "dictionaries.xcu": DICTIONARIES.format(locales=" ".join(f"ar-{country}" for country in COUNTRIES)),
+        "dictionaries.xcu": DICTIONARIES.format(locales=" ".join(LOCALES)),
         "description.xml": DESCRIPTION.format(version=version, english=ENGLISH, name=NAME),
         "META-INF/manifest.xml": MANIFEST,
     }

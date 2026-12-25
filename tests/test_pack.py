@@ -34,6 +34,13 @@ class Packages(unittest.TestCase):
             self.assertIn(manifest["dictionaries"]["ar"], package.namelist())
             self.assertIn("dictionaries/ar.aff", package.namelist())
 
+    def test_the_office_leaves_the_dictionary_of_the_system(self):
+        with zipfile.ZipFile(self.office) as package:
+            tree = xml.dom.minidom.parseString(package.read("dictionaries.xcu"))
+        values = {prop.getAttribute("oor:name"): prop.getElementsByTagName("value")[0].firstChild.data.split() for prop in tree.getElementsByTagName("prop")}
+        system = {"ar"} | {f"ar-{country}" for country in "AE BH DJ DZ EG ER IL IN IQ JO KM KW LB LY MA MR OM PS QA SA SD SO SY TD TN YE".split()}
+        self.assertEqual(set(values["Locales"]), system)
+
     def test_every_package_has_its_licences(self):
         for path in (self.office, self.mozilla, self.plain):
             with zipfile.ZipFile(path) as package:
