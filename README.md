@@ -7,6 +7,11 @@
 
 ### قاموس حُرّ يدقق الإملاء العربي في برامجك
 
+<a href="https://github.com/bilarabiya/imla/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/version-dark.svg"><img alt="الإصدار" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/version-light.svg"></picture></a>
+<a href="https://github.com/bilarabiya/imla/actions/workflows/test.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/tests-dark.svg"><img alt="الاختبارات" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/tests-light.svg"></picture></a>
+<a href="https://github.com/bilarabiya/imla/blob/main/COPYING"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/license-dark.svg"><img alt="الرخصة" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/license-light.svg"></picture></a>
+<a href="https://bilarabiya.github.io/projects/imla/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/page-dark.svg"><img alt="الشرح في الموقع" src="https://raw.githubusercontent.com/bilarabiya/.github/main/badges/imla/page-light.svg"></picture></a>
+
 </div>
 
 <div dir="rtl">
